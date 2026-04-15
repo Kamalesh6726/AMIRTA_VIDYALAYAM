@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amrita Vidyalayam – Rank Card System</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --maroon:       #7A1515;
+  --maroon-deep:  #4D0D0D;
+  --maroon-light: #A0282A;
+  --gold:         #C4922A;
+  --gold-light:   #E8C97A;
+  --gold-pale:    #FBF4E2;
+  --cream:        #FDF8F0;
+  --paper:        #FFFFFF;
+  --text:         #1E0E08;
+  --text-mid:     #5A3828;
+  --text-soft:    #8C6E5A;
+  --border:       #E8D8C8;
+  --shadow-soft:  0 4px 24px rgba(0,0,0,0.07);
+  --shadow-mid:   0 12px 40px rgba(0,0,0,0.12);
+  --radius:       20px;
+  --radius-sm:    12px;
+  --transition:   all 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+
+body {
+  background: var(--cream);
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── TOP HEADER ── */
+.app-header {
+  background: linear-gradient(110deg, var(--maroon-deep) 0%, var(--maroon) 60%, #9B1C1C 100%);
+  padding: 0 32px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 3px 20px rgba(0,0,0,0.25);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 2px solid var(--gold);
+}
+
+.header-logo {
+  width: 46px; height: 46px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 50%;
+  border: 2px solid rgba(196,146,42,0.6);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Crimson Pro', serif;
+  font-size: 1.5rem; font-weight: 700;
+  color: var(--gold-light);
+  flex-shrink: 0;
+}
+
+.header-text h1 {
+  font-family: 'Crimson Pro', serif;
+  font-size: 1.35rem; font-weight: 700;
+  color: white; letter-spacing: 0.5px;
+}
+.header-text p {
+  font-size: 0.68rem; color: rgba(255,255,255,0.6);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-top: 1px;
+}
+
+.header-chip {
+  margin-left: auto;
+  background: rgba(196,146,42,0.2);
+  border: 1px solid rgba(196,146,42,0.4);
+  color: var(--gold-light);
+  padding: 5px 14px;
+  border-radius: 30px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* ── MAIN LAYOUT ── */
+.app-body {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  padding: 24px 28px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+/* ── PANEL ── */
+.panel {
+  background: var(--paper);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  margin-bottom: 20px;
+  transition: var(--transition);
+}
+.panel:hover { box-shadow: var(--shadow-mid); }
+
+.panel-head {
+  background: linear-gradient(105deg, var(--maroon) 0%, var(--maroon-deep) 100%);
+  padding: 13px 20px;
+  display: flex; align-items: center; gap: 9px;
+  color: white;
+  font-weight: 600; font-size: 0.8rem;
+  letter-spacing: 1px; text-transform: uppercase;
+  border-bottom: 2px solid var(--gold);
+}
+.panel-head .ph-icon { font-size: 1.1rem; }
+
+.panel-body { padding: 20px; }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border: 2px dashed rgba(122,21,21,0.3);
+  border-radius: var(--radius);
+  background: var(--gold-pale);
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--maroon);
+  background: rgba(122,21,21,0.04);
+}
+.upload-zone .uz-icon { font-size: 40px; margin-bottom: 8px; display: block; }
+.upload-zone .uz-title { font-weight: 600; font-size: 0.9rem; }
+.upload-zone .uz-sub { font-size: 0.72rem; color: var(--text-soft); margin-top: 4px; }
+
+/* ── FORM ── */
+.form-row { margin-bottom: 14px; }
+.form-label {
+  font-size: 0.7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--maroon); display: block; margin-bottom: 5px;
+}
+.form-control {
+  width: 100%; padding: 10px 14px;
+  border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+  background: white; color: var(--text);
+  transition: var(--transition);
+}
+.form-control:focus {
+  outline: none; border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(196,146,42,0.15);
+}
+
+/* ── STUDENT LIST ── */
+.student-list {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 420px; overflow-y: auto;
+  padding-right: 4px;
+}
+.student-list::-webkit-scrollbar { width: 4px; }
+.student-list::-webkit-scrollbar-track { background: #f0e8de; border-radius: 4px; }
+.student-list::-webkit-scrollbar-thumb { background: var(--maroon); border-radius: 4px; }
+
+.s-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px;
+  background: #FDFAF5;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.s-item:hover { background: #FEF3E2; border-color: var(--gold); }
+.s-item.active {
+  background: linear-gradient(95deg, #FEF0DC, #FFF8EE);
+  border-left: 4px solid var(--gold);
+  box-shadow: 0 2px 10px rgba(196,146,42,0.12);
+}
+.rank-badge {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1rem; flex-shrink: 0;
+  background: #F0E6D6; color: var(--maroon);
+}
+.rank-badge.gold   { background: linear-gradient(135deg,#F5C842,#E5A015); color:#fff; }
+.rank-badge.silver { background: linear-gradient(135deg,#C8C8C8,#9E9E9E); color:#fff; }
+.rank-badge.bronze { background: linear-gradient(135deg,#CC7E35,#A8621E); color:#fff; }
+
+.s-name { font-weight: 600; font-size: 0.88rem; }
+.s-meta { font-size: 0.68rem; color: var(--text-soft); margin-top: 1px; }
+.s-pct  { margin-left: auto; font-weight: 800; font-size: 0.95rem; color: var(--maroon); }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  background: white;
+  border-radius: 50px;
+  padding: 10px 18px;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.toolbar-title { font-weight: 700; font-size: 0.9rem; flex: 1; color: var(--maroon); }
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 8px 18px; border-radius: 40px;
+  border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-weight: 600; font-size: 0.78rem; transition: var(--transition);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+.btn-primary { background: var(--maroon); color: white; }
+.btn-primary:hover { background: var(--maroon-light); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.btn-gold { background: var(--gold); color: #1E0E08; }
+.btn-gold:hover { background: #B8841E; transform: translateY(-1px); }
+.btn-outline { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
+.btn-outline:hover { background: rgba(122,21,21,0.05); }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--text-soft); font-size: 0.9rem; line-height: 1.8;
+}
+.empty-state .es-icon { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+
+/* ── RANK CARD ── */
+.rank-card {
+  background: white;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-mid);
+  border: 1px solid var(--border);
+}
+
+.rc-header {
+  background: linear-gradient(115deg, var(--maroon-deep) 0%, var(--maroon) 70%, #8B1A1A 100%);
+  padding: 22px 28px 18px;
+  color: white; position: relative;
+}
+.rc-header::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--gold-light), var(--gold), transparent);
+}
+.rc-header-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.rc-school-name {
+  font-family: 'Crimson Pro', serif;
+  font-size: 1.7rem; font-weight: 700; letter-spacing: 0.3px;
+}
+.rc-school-sub { font-size: 0.68rem; opacity: 0.7; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+.rc-exam-tag {
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(196,146,42,0.5);
+  padding: 6px 16px; border-radius: 30px;
+  font-size: 0.78rem; font-weight: 600; color: var(--gold-light);
+  white-space: nowrap; flex-shrink: 0;
+}
+
+.rc-body { padding: 24px 28px; }
+
+.info-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px; background: var(--gold-pale);
+  padding: 16px; border-radius: var(--radius-sm);
+  margin-bottom: 22px;
+  border: 1px solid rgba(196,146,42,0.2);
+}
+.info-item {}
+.info-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--maroon); }
+.info-value { font-weight: 700; font-size: 0.95rem; margin-top: 3px; }
+
+/* Marks Table */
+.marks-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 22px; }
+.marks-table thead tr { background: #F5EDE0; }
+.marks-table th {
+  padding: 10px 8px; text-align: left;
+  font-weight: 700; color: var(--maroon-deep);
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 2px solid var(--gold);
+}
+.marks-table td { padding: 9px 8px; border-bottom: 1px solid var(--border); }
+.marks-table tbody tr:last-child td { border-bottom: none; }
+.marks-table tbody tr:hover { background: #FBF5EC; }
+
+/* Stats Row */
+.stats-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 18px;
+}
+.stat-box {
+  background: var(--gold-pale); border-radius: var(--radius-sm);
+  padding: 14px 10px; text-align: center;
+  border: 1px solid rgba(196,146,42,0.2);
+}
+.stat-box.featured {
+  background: linear-gradient(135deg, var(--maroon), var(--maroon-deep));
+  color: white; border: none;
+}
+.stat-num { font-size: 1.65rem; font-weight: 800; line-height: 1; }
+.stat-lbl { font-size: 0.68rem; color: var(--text-soft); margin-top: 4px; font-weight: 500; }
+.stat-box.featured .stat-lbl { color: rgba(255,255,255,0.65); }
+
+/* Progress */
+.progress-track {
+  background: #EDD8BE; border-radius: 30px; height: 8px;
+  overflow: hidden; margin-bottom: 16px;
+}
+.progress-fill {
+  height: 100%; border-radius: 30px; width: 0;
+  background: linear-gradient(90deg, var(--gold), #F0C060);
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* Result */
+.result-badge {
+  text-align: center; padding: 10px 20px;
+  border-radius: 50px; font-weight: 800; font-size: 0.9rem;
+  margin-bottom: 20px;
+  background: #E8F5E8; color: #1B5E1B;
+  border: 1px solid #C8E8C8;
+}
+.result-badge.fail { background: #FDECEC; color: #881111; border-color: #F0C8C8; }
+
+/* Footer */
+.rc-footer {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--border);
+  font-size: 0.7rem; text-align: center; color: var(--text-soft);
+}
+.sign-block { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sign-line { width: 120px; height: 1px; background: var(--text-soft); }
+.sign-name { font-weight: 600; color: var(--text); font-size: 0.8rem; }
+.sign-role { font-size: 0.65rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.5px; }
+.seal-box {
+  width: 64px; height: 64px; border-radius: 50%;
+  border: 2px dashed var(--gold); display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem;
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999; opacity: 0; visibility: hidden; transition: 0.2s;
+}
+.modal-overlay.open { opacity: 1; visibility: visible; }
+.modal-box {
+  background: white; border-radius: var(--radius);
+  max-width: 860px; width: 94%;
+  max-height: 92vh; overflow-y: auto;
+  padding: 24px; position: relative;
+}
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: var(--maroon); color: white;
+  border: none; border-radius: 50%;
+  width: 32px; height: 32px; cursor: pointer;
+  font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  padding: 11px 28px; border-radius: 50px;
+  background: #1E3A2F; color: white;
+  font-size: 0.82rem; font-weight: 500;
+  z-index: 99999; opacity: 0; transition: 0.25s;
+  pointer-events: none; white-space: nowrap;
+}
+.toast.visible { opacity: 1; }
+.toast.error { background: var(--maroon); }
+
+/* ── SCROLLBAR (global) ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(122,21,21,0.25); border-radius: 4px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .app-body { grid-template-columns: 1fr; padding: 16px; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .app-header { padding: 0 16px; }
+  .rc-body { padding: 16px; }
+  .rc-header { padding: 16px; }
+  .rc-school-name { font-size: 1.2rem; }
+  .info-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Print */
+@media print {
+  .app-header, .toolbar, .left-column { display: none !important; }
+  .app-body { grid-template-columns: 1fr; padding: 0; }
+  .rank-card { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header class="app-header">
+  <div class="header-logo">AV</div>
+  <div class="header-text">
+    <h1>Amrita Vidyalayam</h1>
+    <p>Supreme Rank Card System</p>
+  </div>
+  <div class="header-chip">CBSE Aff. No. 1930982</div>
+</header>
+
+<!-- ══════════════ MAIN BODY ══════════════ -->
+<div class="app-body">
+
+  <!-- ── LEFT COLUMN ── -->
+  <div class="left-column">
+
+    <!-- Import Panel -->
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">📂</span> Import Data</div>
+      <div class="panel-body">
+        <div class="upload-zone" id="uploadZone"
+          onclick="document.getElementById('excelInput').click()"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)">
+          <span class="uz-icon">📊</span>
+          <div class="uz-title">Upload Excel / CSV</div>
+          <div class="uz-sub">Drag & drop or click • .xlsx .xls .csv</div>
+        </div>
+        <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="processExcelFile(event)">
+        <div style="margin-top:14px;">
+          <button class="btn btn-outline" onclick="downloadTemplate()">📥 Download Template</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exam & Grading Panel -->
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">⚙️</span> Exam &amp; Grading</div>
+      <div class="panel-body">
+        <div class="form-row">
+          <label class="form-label">📖 Exam Name</label>
+          <input class="form-control" type="text" id="examName" placeholder="e.g., Final Term 2025">
+        </div>
+        <div class="form-row">
+          <label class="form-label">📅 Academic Year</label>
+          <select class="form-control" id="acadYear">
+            <option value="" selected disabled>— Select Year —</option>
+            <option>2024-2025</option>
+            <option>2025-2026</option>
+            <option>2026-2027</option>
+            <option>2027-2028</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">✅ Passing Percentage</label>
+          <input class="form-control" type="number" id="passPercent" value="35" min="0" max="100">
+        </div>
+        <div class="form-row">
+          <label class="form-label">👩‍🏫 Class Teacher</label>
+          <input class="form-control" type="text" id="teacherName" placeholder="Class teacher name">
+        </div>
+        <div class="form-row">
+          <label class="form-label">🏫 Principal</label>
+          <input class="form-control" type="text" id="principalName" placeholder="Principal name">
+        </div>
+      </div>
+    </div>
+
+    <!-- Student Rank List Panel -->
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">🎓</span> Student Rank List</div>
+      <div class="panel-body">
+        <div id="studentListContainer">
+          <div class="empty-state">
+            <span class="es-icon">⬆️</span>
+            Upload marksheet to view students
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /left-column -->
+
+  <!-- ── RIGHT COLUMN ── -->
+  <div class="right-column">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <span class="toolbar-title">🏆 Rank Card Preview</span>
+      <button class="btn btn-outline" id="viewCardBtn" onclick="viewFullCardModal()" disabled>👁 Full View</button>
+      <button class="btn btn-primary" id="downloadPdfBtn" onclick="downloadSinglePDF()" disabled>📄 Save PDF</button>
+      <button class="btn btn-gold" id="downloadAllBtn" onclick="downloadAllPDFs()" disabled>📦 Export All</button>
+      <button class="btn btn-outline" onclick="window.print()">🖨 Print</button>
+    </div>
+
+    <!-- Preview Area -->
+    <div id="rankCardPreviewArea">
+      <div class="empty-state" style="background:white; border-radius:var(--radius); border:1px solid var(--border); padding:60px 24px;">
+        <span class="es-icon">✨</span>
+        Upload a marksheet &amp; select a student to generate the rank card
+      </div>
+    </div>
+
+  </div><!-- /right-column -->
+
+</div><!-- /app-body -->
+
+<!-- ══════════════ MODAL ══════════════ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalInner"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="globalToast"></div>
+
+<script>
+// ═══════════════ STATE ═══════════════
+let studentsData = [];
+let subjectsList = [];
+let currentIdx = -1;
+
+// ═══════════════ UTILS ═══════════════
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('globalToast');
+  t.textContent = msg;
+  t.className = 'toast visible' + (isErr ? ' error' : '');
+  setTimeout(() => { t.className = 'toast'; }, 2800);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function getGrade(pct) {
+  if (pct >= 91) return 'A+';
+  if (pct >= 81) return 'A';
+  if (pct >= 71) return 'B+';
+  if (pct >= 61) return 'B';
+  if (pct >= 50) return 'C';
+  if (pct >= 35) return 'D';
+  return 'E';
+}
+
+// ═══════════════ COMPUTE ═══════════════
+function computeRanks() {
+  studentsData.forEach(s => {
+    let tot = 0, maxTot = 0;
+    subjectsList.forEach(sub => {
+      tot    += (s.marks[sub.name] || 0);
+      maxTot += sub.max;
+    });
+    s.totalMarks = tot;
+    s.maxTotal   = maxTot;
+    s.percentage = maxTot ? (tot / maxTot) * 100 : 0;
+  });
+  const sorted = [...studentsData].sort((a,b) => b.percentage - a.percentage);
+  sorted.forEach((s, i) => { s.rank = i + 1; });
+  renderStudentList();
+  if (currentIdx >= 0 && studentsData[currentIdx]) renderRankCard(studentsData[currentIdx]);
+  else if (studentsData.length) { currentIdx = 0; renderRankCard(studentsData[0]); }
+}
+
+// ═══════════════ STUDENT LIST ═══════════════
+function renderStudentList() {
+  const el = document.getElementById('studentListContainer');
+  if (!studentsData.length) {
+    el.innerHTML = '<div class="empty-state"><span class="es-icon">📭</span>No students loaded</div>';
+    ['viewCardBtn','downloadPdfBtn','downloadAllBtn'].forEach(id => document.getElementById(id).disabled = true);
+    return;
+  }
+  ['viewCardBtn','downloadPdfBtn','downloadAllBtn'].forEach(id => document.getElementById(id).disabled = false);
+
+  const rankCls = r => r===1 ? 'gold' : r===2 ? 'silver' : r===3 ? 'bronze' : '';
+  el.innerHTML = `<div class="student-list">` +
+    studentsData.map((s, i) => `
+      <div class="s-item ${currentIdx===i?'active':''}" onclick="selectStudent(${i})">
+        <div class="rank-badge ${rankCls(s.rank)}">${s.rank}</div>
+        <div>
+          <div class="s-name">${esc(s.name)}</div>
+          <div class="s-meta">${esc(s.className||'—')} ${s.section?'('+esc(s.section)+')':''} · Roll: ${esc(s.rollNo||'—')}</div>
+        </div>
+        <div class="s-pct">${s.percentage.toFixed(1)}%</div>
+      </div>
+    `).join('') + `</div>`;
+}
+
+function selectStudent(i) {
+  if (i < 0 || i >= studentsData.length) return;
+  currentIdx = i;
+  renderStudentList();
+  renderRankCard(studentsData[i]);
+}
+
+// ═══════════════ RANK CARD ═══════════════
+function renderRankCard(s) {
+  const passThresh = parseFloat(document.getElementById('passPercent').value) || 35;
+  let examName  = document.getElementById('examName').value.trim()    || '—';
+  let acadYear  = document.getElementById('acadYear').value            || '—';
+  let teacher   = document.getElementById('teacherName').value.trim() || '_________________';
+  let principal = document.getElementById('principalName').value.trim()|| '_________________';
+
+  let subjectRows = '';
+  let overallPass = true;
+  subjectsList.forEach(sub => {
+    const score  = s.marks[sub.name] || 0;
+    const pct    = (score / sub.max) * 100;
+    const grade  = getGrade(pct);
+    const pass   = pct >= passThresh;
+    if (!pass) overallPass = false;
+    const statusColor = pass ? '#1B6A1B' : '#991111';
+    subjectRows += `
+      <tr>
+        <td><strong>${esc(sub.name)}</strong></td>
+        <td>${sub.max}</td>
+        <td>${score}</td>
+        <td>${grade}</td>
+        <td style="color:${statusColor}; font-weight:700;">${pass ? 'PASS' : 'FAIL'}</td>
+      </tr>`;
+  });
+
+  const gradeOverall = getGrade(s.percentage);
+  const resultClass  = overallPass ? 'result-badge' : 'result-badge fail';
+  const resultText   = overallPass ? '✅ RESULT: PASSED' : '❌ RESULT: NOT PROMOTED';
+
+  document.getElementById('rankCardPreviewArea').innerHTML = `
+    <div class="rank-card" id="currentRankCard">
+
+      <div class="rc-header">
+        <div class="rc-header-row">
+          <div>
+            <div class="rc-school-name">AMRITA VIDYALAYAM</div>
+            <div class="rc-school-sub">CBSE Affiliation · Excellence in Education</div>
+          </div>
+          <div class="rc-exam-tag">${esc(examName)}</div>
+        </div>
+      </div>
+
+      <div class="rc-body">
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">Student Name</div><div class="info-value">${esc(s.name)}</div></div>
+          <div class="info-item"><div class="info-label">Roll Number</div><div class="info-value">${esc(s.rollNo||'—')}</div></div>
+          <div class="info-item"><div class="info-label">Class &amp; Section</div><div class="info-value">${esc(s.className||'—')} ${s.section?'('+esc(s.section)+')':''}</div></div>
+          <div class="info-item"><div class="info-label">Academic Year</div><div class="info-value">${esc(acadYear)}</div></div>
+          <div class="info-item"><div class="info-label">Class Rank</div><div class="info-value">#${s.rank} of ${studentsData.length}</div></div>
+          <div class="info-item"><div class="info-label">Attendance</div><div class="info-value">${s.attendance != null ? s.attendance+'%' : '—'}</div></div>
+        </div>
+
+        <table class="marks-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Max Marks</th>
+              <th>Marks Obtained</th>
+              <th>Grade</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${subjectRows}</tbody>
+        </table>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-num">${s.totalMarks}</div>
+            <div class="stat-lbl">Total / ${s.maxTotal}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">${s.percentage.toFixed(1)}%</div>
+            <div class="stat-lbl">Percentage</div>
+          </div>
+          <div class="stat-box featured">
+            <div class="stat-num">#${s.rank}</div>
+            <div class="stat-lbl">Class Rank</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">${gradeOverall}</div>
+            <div class="stat-lbl">Overall Grade</div>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${s.percentage}%"></div>
+        </div>
+
+        <div class="${resultClass}">${resultText}</div>
+
+        <div class="rc-footer">
+          <div class="sign-block">
+            <div class="sign-line"></div>
+            <div class="sign-name">${esc(teacher)}</div>
+            <div class="sign-role">Class Teacher</div>
+          </div>
+          <div class="seal-box">📜</div>
+          <div class="sign-block">
+            <div class="sign-line"></div>
+            <div class="sign-name">${esc(principal)}</div>
+            <div class="sign-role">Principal</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
+// ═══════════════ EXCEL ═══════════════
+function processExcelFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = new Uint8Array(ev.target.result);
+      const wb   = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows  = XLSX.utils.sheet_to_json(sheet, { header:1, defval:"" });
+      if (!rows || rows.length < 2) throw new Error("Sheet is empty");
+
+      const hdr  = rows[0];
+      let nameIdx=-1, rollIdx=-1, classIdx=-1, secIdx=-1, attIdx=-1;
+      let subjCols = [];
+      hdr.forEach((cell, i) => {
+        const c = String(cell).toLowerCase().trim();
+        if      (c.includes('name'))    nameIdx  = i;
+        else if (c.includes('roll'))    rollIdx  = i;
+        else if (c.includes('class'))   classIdx = i;
+        else if (c.includes('section')) secIdx   = i;
+        else if (c.includes('attend'))  attIdx   = i;
+        else if (c && !c.includes('max') && !c.includes('total') && !c.includes('remark'))
+          subjCols.push({ index: i, name: cell });
+      });
+      if (nameIdx === -1) throw new Error("No 'Name' column found");
+
+      // Look for a max-marks row
+      let maxRow = null;
+      for (let i = 1; i < Math.min(rows.length, 4); i++) {
+        if (String(rows[i][0]||"").toLowerCase().includes('max')) { maxRow = rows[i]; break; }
+      }
+
+      subjectsList = subjCols.map(sub => {
+        let mx = 100;
+        if (maxRow && !isNaN(parseFloat(maxRow[sub.index]))) mx = parseFloat(maxRow[sub.index]);
+        return { name: sub.name, max: mx };
+      });
+      if (!subjectsList.length) throw new Error("No subject columns found");
+
+      studentsData = [];
+      rows.slice(1).forEach(row => {
+        const nm = String(row[nameIdx]||"").trim();
+        if (!nm || nm.toLowerCase().includes('max')) return;
+        const marks = {};
+        subjectsList.forEach(sub => {
+          const v = parseFloat(row[sub.index]);
+          marks[sub.name] = isNaN(v) ? 0 : v;
+        });
+        studentsData.push({
+          name:       nm,
+          rollNo:     rollIdx  !== -1 ? String(row[rollIdx]  || '') : '',
+          className:  classIdx !== -1 ? String(row[classIdx] || '') : '',
+          section:    secIdx   !== -1 ? String(row[secIdx]   || '') : '',
+          attendance: attIdx   !== -1 ? (parseFloat(row[attIdx]) || null) : null,
+          marks
+        });
+      });
+      if (!studentsData.length) throw new Error("No student rows found");
+
+      currentIdx = 0;
+      computeRanks();
+      showToast(`✅ Loaded ${studentsData.length} students · ${subjectsList.length} subjects`);
+    } catch(err) {
+      showToast("Error: " + err.message, true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  // Reset input so same file can be re-uploaded
+  e.target.value = '';
+}
+
+// ═══════════════ DRAG & DROP ═══════════════
+function handleDragOver(e) { e.preventDefault(); document.getElementById('uploadZone').classList.add('drag-over'); }
+function handleDragLeave()  { document.getElementById('uploadZone').classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault(); document.getElementById('uploadZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && /\.(xlsx|xls|csv)$/i.test(file.name)) {
+    processExcelFile({ target: { files: [file] } });
+  } else showToast("Please drop an Excel or CSV file", true);
+}
+
+// ═══════════════ TEMPLATE DOWNLOAD ═══════════════
+function downloadTemplate() {
+  const subs = ['Tamil', 'English', 'Mathematics', 'Science', 'Social Science'];
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Student Name', 'Roll No', 'Class', 'Section', 'Attendance %', ...subs],
+    ['MAX MARKS',    '',        '',      '',         '',            ...subs.map(()=>100)],
+    ['Arjun Kumar',  '101',     'X',     'A',        '92',          85, 78, 94, 88, 76],
+    ['Lakshmi Priya','102',     'X',     'A',        '95',          91, 85, 78, 92, 89],
+  ]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Marksheet");
+  XLSX.writeFile(wb, "Amrita_Marksheet_Template.xlsx");
+  showToast("📎 Template downloaded!");
+}
+
+// ═══════════════ PDF ═══════════════
+async function downloadSinglePDF() {
+  if (currentIdx < 0 || !studentsData.length) return;
+  showToast("Generating PDF…");
+  const el = document.getElementById('currentRankCard');
+  if (!el) return;
+  try {
+    const canvas = await html2canvas(el, { scale: 2.5, backgroundColor: '#FFFFFF', logging: false, useCORS: true });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const imgW = 190;
+    const imgH = (canvas.height * imgW) / canvas.width;
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 10, 10, imgW, imgH);
+    pdf.save(`RankCard_${studentsData[currentIdx].name}.pdf`);
+    showToast("✅ PDF saved");
+  } catch(err) { showToast("PDF error: " + err.message, true); }
+}
+
+async function downloadAllPDFs() {
+  if (!studentsData.length) return;
+  showToast(`Exporting ${studentsData.length} rank cards…`);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('p', 'mm', 'a4');
+  for (let i = 0; i < studentsData.length; i++) {
+    currentIdx = i;
+    renderRankCard(studentsData[i]);
+    await new Promise(r => setTimeout(r, 150));
+    const el = document.getElementById('currentRankCard');
+    if (el) {
+      const canvas = await html2canvas(el, { scale: 2.2, backgroundColor: '#FFFFFF', useCORS: true });
+      if (i !== 0) pdf.addPage();
+      const imgW = 190;
+      const imgH = (canvas.height * imgW) / canvas.width;
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 10, 10, imgW, imgH);
+    }
+  }
+  pdf.save('Amrita_All_Rank_Cards.pdf');
+  showToast("🎉 All rank cards exported!");
+  renderStudentList();
+  renderRankCard(studentsData[currentIdx]);
+}
+
+// ═══════════════ MODAL ═══════════════
+function viewFullCardModal() {
+  const card = document.getElementById('currentRankCard');
+  if (!card) return;
+  document.getElementById('modalInner').innerHTML = card.outerHTML;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id==='modalOverlay') closeModal(); });
+
+// ═══════════════ LIVE CONFIG REFRESH ═══════════════
+['examName','acadYear','passPercent','teacherName','principalName'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    const refresh = () => { if (studentsData.length && currentIdx >= 0) renderRankCard(studentsData[currentIdx]); };
+    el.addEventListener('input',  refresh);
+    el.addEventListener('change', refresh);
+  }
+});
+</script>
+</body>
+</html>
