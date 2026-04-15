@@ -1,0 +1,2 @@
+# AMIRTA_VIDYALAYAM
+mark list 
